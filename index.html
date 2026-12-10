@@ -446,6 +446,7 @@
   const TABLE_NETWORKS   = 'Networks';
   const TABLE_STACKS     = 'Compose_Stacks';
   const TABLE_PORTS      = 'Ports';
+  const TABLE_DEPENDENCIES = 'Dependencies';
 
   // Column ids within each of those tables, used for the lookup tables
   // built from grist.docApi.fetchTable() (these calls are NOT covered by
@@ -456,7 +457,7 @@
   const COL_CONTAINER_NAME = 'Container';
   const COL_PORT_CONTAINER = 'Container';
   const COL_PORT_MAPPING   = 'Mapping';
-
+  const COL_DEPENDENCY_NAME = 'Dependency';
   const AUTHELIA_CHOICES = ['Full', 'Regex', 'None'];
 
   // Badge definitions for the Containers table. 'bool' badges are simple
@@ -479,8 +480,8 @@
   let networkMap   = {};
   let stackMap     = {};
   let containerMap = {};
+  let dependencyMap = {};
   let portsData    = []; // [{ id, Container, Mapping }]
-
   let activeDropdown = null;
 
   // -- Helpers --------------------------------------------------------------
@@ -544,15 +545,17 @@
 
   async function refreshLookups() {
     try {
-      const [nets, stacks, containers, ports] = await Promise.all([
+      const [nets, stacks, containers, ports, deps] = await Promise.all([
         grist.docApi.fetchTable(TABLE_NETWORKS),
         grist.docApi.fetchTable(TABLE_STACKS),
         grist.docApi.fetchTable(TABLE_CONTAINERS),
         grist.docApi.fetchTable(TABLE_PORTS),
+        grist.docApi.fetchTable(TABLE_DEPENDENCIES),
       ]);
-      networkMap   = buildIdMap(nets, COL_NETWORK_NAME);
-      stackMap     = buildIdMap(stacks, COL_STACK_NAME);
-      containerMap = buildIdMap(containers, COL_CONTAINER_NAME);
+      networkMap    = buildIdMap(nets, COL_NETWORK_NAME);
+      stackMap      = buildIdMap(stacks, COL_STACK_NAME);
+      containerMap  = buildIdMap(containers, COL_CONTAINER_NAME);
+      dependencyMap = buildIdMap(deps, COL_DEPENDENCY_NAME);
 
       const portIds = ports.id || [];
       portsData = portIds.map((id, i) => ({
@@ -683,7 +686,7 @@
     body.appendChild(makePortsField(portMappings));
     body.appendChild(makeDivider());
 
-    body.appendChild(makeRefListField('Dependencies', 'Dependencies', 'dep', depIds, containerMap, currentRowId));
+    body.appendChild(makeRefListField('Dependencies', 'Dependencies', 'dep', depIds, dependencyMap, null));
     body.appendChild(makeDivider());
 
     const badgeGrid = document.createElement('div');
